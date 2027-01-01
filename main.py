@@ -26,8 +26,11 @@ Deal number 780, code EC989B"""
 def main() -> None:
     out_dir = "/output" if os.path.isdir("/output") or os.access("/", os.W_OK) else "output"
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(DEAL)
+    out_path = os.path.join(out_dir, "entry.txt")
+    text = DEAL if DEAL.endswith("\n") else DEAL + "\n"
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    print(f"Wrote entry to {out_path}")
 
 
 if __name__ == "__main__":
