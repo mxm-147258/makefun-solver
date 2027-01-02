@@ -1,14 +1,25 @@
-// Four quote posts carry this entry; the program's whole job is to hand
-// their addresses over exactly as POSTS.json lists them.
-import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+// Boost X entry program: publish the four quote-post addresses.
+// The house reads POSTS.json from the output directory and scores
+// the engagement those posts gain after this entry is submitted.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const repoRoot = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-const postsFile = join(repoRoot, 'POSTS.json');
-const listing = JSON.parse(readFileSync(postsFile, 'utf8'));
-if (!Array.isArray(listing.posts) || listing.posts.length > 4) {
-  throw new Error('expected between one and four post addresses');
+const botDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const raw = readFileSync(join(botDir, 'POSTS.json'), 'utf8');
+const parsed = JSON.parse(raw);
+const posts: unknown = parsed.posts;
+if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
+  throw new Error('POSTS.json must list between one and four posts');
 }
-mkdirSync(outDir, { recursive: true });
-copyFileSync(postsFile, join(outDir, 'POSTS.json'));
+const seen = new Set<string>();
+for (const post of posts) {
+  if (typeof post !== 'string' || !/^https:\/\/x\.com\/[^/]+\/status\/\d+$/.test(post)) {
+    throw new Error(`not an X post address: ${String(post)}`);
+  }
+  if (seen.has(post)) throw new Error(`duplicate post address: ${post}`);
+  seen.add(post);
+}
+mkdirSync(outputDir, { recursive: true });
+writeFileSync(join(outputDir, 'POSTS.json'), JSON.stringify({ posts }, null, 2) + '\n');
+console.log(`listed ${posts.length} quote posts for scoring`);
